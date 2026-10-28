@@ -1,4 +1,4 @@
-# Testing Patterns
+# Testing patterns
 
 ## 1) Test Stack and Commands
 

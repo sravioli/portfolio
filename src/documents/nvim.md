@@ -1,6 +1,6 @@
 # nvim
 
-My Neovim configuration, which is the editor this portfolio imitates. It is written in Lua, managed with
+My Neovim configuration, and the editor this portfolio imitates. It is written in Lua, managed with
 [lazy.nvim](https://github.com/folke/lazy.nvim), and themed with
 [kanagawa](https://github.com/rebelot/kanagawa.nvim).
 

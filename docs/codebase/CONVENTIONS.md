@@ -1,4 +1,4 @@
-# Coding Conventions
+# Coding conventions
 
 ## 1) Naming Rules
 

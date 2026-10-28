@@ -1,4 +1,4 @@
-# Technology Stack
+# Technology stack
 
 ## 1) Runtime Summary
 

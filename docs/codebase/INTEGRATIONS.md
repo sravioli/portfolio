@@ -1,4 +1,4 @@
-# External Integrations
+# External integrations
 
 ## 1) Integration Inventory
 

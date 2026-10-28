@@ -1,8 +1,8 @@
 # Mobile and touch design
 
 The desktop site is a keyboard-first Neovim imitation. On phones the keyboard
-metaphor does not work, so the mobile experience keeps the Neovim *look* while
-making every action reachable by touch. The keymap remains functional on mobile
+metaphor does not work, so the mobile version keeps the Neovim *look* and makes
+every action reachable by touch. The keymap remains functional on mobile
 as an unadvertised easter egg, but nothing depends on it.
 
 ## Switching rules

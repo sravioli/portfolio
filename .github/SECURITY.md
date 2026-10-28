@@ -6,11 +6,10 @@ Security fixes are provided for the latest code on `main`.
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately.
+Please report vulnerabilities privately by emailing
+[s.fidanza@pm.me](mailto:s.fidanza@pm.me).
 
-Contact [s.fidanza@pm.me](mailto:s.fidanza@pm.me) directly.
-
-Please include:
+Include:
 
 - A description of the issue and impact
 - Reproduction steps or proof of concept

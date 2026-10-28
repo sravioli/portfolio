@@ -1,4 +1,4 @@
-# Codebase Structure
+# Codebase structure
 
 ## 1) Top-Level Map
 
