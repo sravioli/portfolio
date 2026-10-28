@@ -58,4 +58,103 @@ describe("FileSearch", () => {
     assert.equal(results.length, allEntries().length);
     for (const result of results) assert.deepEqual(result.matches, []);
   });
+
+  test("search ignores mixed Unicode whitespace and preserves case-insensitive matches", () => {
+    const results = search("Ch\u2009R O");
+    const chrono = results.filter((result) => result.path === "chrono/.github/readme.md");
+
+    assert.equal(chrono.length, 1);
+    assert.deepEqual(chrono[0].matches, [0, 1, 2, 3]);
+    assert.equal(totalCount, allEntries().length);
+  });
+
+  test("search start-position penalty ranks earlier equal-gap matches first", () => {
+    const results = search("rea");
+    const paths = results.slice(0, 2).map((result) => result.path);
+
+    assert.deepEqual(paths, ["README.md", "nvim/README.md"]);
+    assert.deepEqual(results.slice(0, 2).map((result) => result.matches), [
+      [0, 1, 2],
+      [5, 6, 7],
+    ]);
+  });
+
+  test("search gap penalty ranks closer matches ahead at the same start position", () => {
+    const results = search("zz");
+    const paths = results.slice(0, 4).map((result) => result.path);
+
+    assert.deepEqual(paths, [
+      "wezterm-plugins/nap.wz/README.md",
+      "wezterm-plugins/log.wz/.github/readme.md",
+      "wezterm-plugins/memo.wz/.github/readme.md",
+      "wezterm-plugins/warp.wz/.github/readme.md",
+    ]);
+    assert.deepEqual(results.slice(0, 4).map((result) => result.matches), [
+      [2, 21],
+      [2, 21],
+      [2, 22],
+      [2, 22],
+    ]);
+  });
+
+  test("search resolves equal-score and equal-length paths case-insensitively", () => {
+    const results = search("zz");
+    const chord = results.findIndex((result) => result.path === "wezterm-plugins/chord.wz/.github/readme.md");
+    const sigil = results.findIndex((result) => result.path === "wezterm-plugins/sigil.wz/.github/readme.md");
+
+    assert.notEqual(chord, -1);
+    assert.notEqual(sigil, -1);
+    assert.equal(results[chord].path.length, results[sigil].path.length);
+    assert.deepEqual(results[chord].matches, [2, 23]);
+    assert.deepEqual(results[sigil].matches, [2, 23]);
+    assert.ok(chord < sigil);
+  });
+});
+
+import { totalCount } from "../../src/lib/file-search.ts";
+import { dataModule, importTypeScriptModule } from "../build/helpers/isolated-typescript.mjs";
+
+test("search treats casing-only score and length ties as equal and preserves catalog order", async () => {
+  const catalog = dataModule(`
+    const entries = [
+      { name: "lower", repository: "lower", path: "alpha.md" },
+      { name: "upper", repository: "upper", path: "Alpha.md" },
+    ];
+    export const allEntries = () => entries;
+    export const getReadmePath = (entry) => entry.path;
+  `);
+  const searchModule = await importTypeScriptModule(
+    new URL("../../src/lib/file-search.ts", import.meta.url),
+    { "./catalog.ts": catalog },
+  );
+  const results = searchModule.search("a");
+
+  assert.deepEqual(results.map((result: { path: string }) => result.path), ["alpha.md", "Alpha.md"]);
+  assert.deepEqual(results.map((result: { matches: number[] }) => result.matches), [[0], [0]]);
+  assert.equal(searchModule.totalCount, 2);
+});
+
+test("search ranks shorter equal-score paths before lexical order with exact match indices", async () => {
+  const catalog = dataModule(`
+    const entries = [
+      { name: "long", repository: "long", path: "x/a-long-path.md" },
+      { name: "short", repository: "short", path: "x/z.md" },
+    ];
+    export const allEntries = () => entries;
+    export const getReadmePath = (entry) => entry.path;
+  `);
+  const searchModule = await importTypeScriptModule(
+    new URL("../../src/lib/file-search.ts", import.meta.url),
+    { "./catalog.ts": catalog },
+  );
+  const results = searchModule.search("x");
+
+  assert.deepEqual(results.map((result: { path: string }) => result.path), [
+    "x/z.md", "x/a-long-path.md",
+  ]);
+  assert.deepEqual(results.map((result: { matches: number[] }) => result.matches), [[0], [0]]);
+  assert.deepEqual(results.map((result: { entry: { repository: string } }) => result.entry.repository), [
+    "short", "long",
+  ]);
+  assert.equal(searchModule.totalCount, 2);
 });

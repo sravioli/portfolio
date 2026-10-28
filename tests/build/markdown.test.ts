@@ -305,3 +305,85 @@ describe("renderMarkdown", () => {
     assert.match(html, /src="\/screenshots\/nvim\.webp"/);
   });
 });
+
+import { highlightLua } from "../../src/build/lua-highlight.ts";
+import type { ElementContent } from "hast";
+
+describe("Lua highlighting contracts", () => {
+  const textFrom = (nodes: readonly ElementContent[]): string =>
+    nodes.map((node) =>
+      node.type === "text"
+        ? node.value
+        : node.type === "element"
+          ? textFrom(node.children)
+          : "",
+    ).join("");
+
+  const spansFrom = (nodes: readonly ElementContent[]): { classes: string[]; text: string; nestedElements: number }[] =>
+    nodes.flatMap((node) => {
+      if (node.type !== "element") return [];
+      const countNested = (children: readonly ElementContent[]): number =>
+        children.reduce(
+          (count, child) =>
+            count + (child.type === "element" ? 1 + countNested(child.children) : 0),
+          0,
+        );
+      return [{
+        classes: Array.isArray(node.properties.className) ? node.properties.className.map(String) : [],
+        text: textFrom(node.children),
+        nestedElements: countNested(node.children),
+      }];
+    });
+
+  test("empty and plain Unicode source are preserved without fabricated highlighting", () => {
+    assert.deepEqual(highlightLua(""), []);
+    const source = "plain λ — punctuation!?";
+    const nodes = highlightLua(source);
+
+    assert.deepEqual(nodes, [{ type: "text", value: source }]);
+    assert.equal(textFrom(nodes), source);
+  });
+
+  test("classifies Lua keywords, function names, literals, numbers, strings and comments", () => {
+    const source = [
+      'local function greet(name) return true, nil, 12 end',
+      'local config = { greet = function() end }',
+      'greet("λ!?") -- function hidden',
+    ].join("\n");
+    const nodes = highlightLua(source);
+    const spans = spansFrom(nodes);
+
+    assert.equal(textFrom(nodes), source);
+    assert.deepEqual(spans, [
+      { classes: ["hljs-keyword"], text: "local", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "function", nestedElements: 0 },
+      { classes: ["hljs-title", "function_"], text: "greet", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "return", nestedElements: 0 },
+      { classes: ["hljs-literal"], text: "true", nestedElements: 0 },
+      { classes: ["hljs-literal"], text: "nil", nestedElements: 0 },
+      { classes: ["hljs-number"], text: "12", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "end", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "local", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "function", nestedElements: 0 },
+      { classes: ["hljs-keyword"], text: "end", nestedElements: 0 },
+      { classes: ["hljs-title", "function_"], text: "greet", nestedElements: 0 },
+      { classes: ["hljs-string"], text: '"λ!?"', nestedElements: 0 },
+      { classes: ["hljs-comment"], text: "-- function hidden", nestedElements: 0 },
+    ]);
+    assert.equal(spans.filter((span) => span.text === "greet").length, 2);
+    assert.equal(spans.some((span) => span.text === "hidden"), false);
+  });
+
+  test("repeated highlighting does not retain prior source text or spans", () => {
+    const first = highlightLua("local first = 1");
+    const secondSource = "return false";
+    const second = highlightLua(secondSource);
+
+    assert.equal(textFrom(first), "local first = 1");
+    assert.equal(textFrom(second), secondSource);
+    assert.deepEqual(spansFrom(second), [
+      { classes: ["hljs-keyword"], text: "return", nestedElements: 0 },
+      { classes: ["hljs-literal"], text: "false", nestedElements: 0 },
+    ]);
+  });
+});
