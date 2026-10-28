@@ -199,3 +199,72 @@ test("unavailable images and non-image content do not open the viewer", async (t
   assert.equal((await f.click(paragraph)).defaultPrevented, false);
   assert.equal(viewer.isOpen(), false);
 });
+
+// Use the tree fixture for residual focus/lifecycle cases: connected state is derived
+// from ancestry, and focus changes document.activeElement as it does in the browser.
+import { createTreeDomFixture } from "./helpers/tree-dom-fixture.mjs";
+
+for (const prior of ["body", "disconnected"]) {
+  test(`image viewer restores preview-scroll fallback for ${prior} prior focus`, (t) => {
+    t.after(() => viewer.close());
+    const { document, body, mount } = createTreeDomFixture(t);
+    const [viewport, origin] = mount('<section class="preview-scroll"></section><button>origin</button>');
+    const image = document.createElement("img");
+    image.src = "https://images.example.test/fallback.png";
+    body.append(image);
+    (prior === "body" ? body : origin).focus();
+    assert.equal(viewer.open(image), true);
+    const overlay = document.querySelector(".image-viewer");
+    assert.equal(document.activeElement, overlay);
+    if (prior === "disconnected") origin.remove();
+    viewer.close();
+    assert.equal(viewer.isOpen(), false);
+    assert.equal(document.querySelector(".image-viewer"), null);
+    assert.equal(overlay.isConnected, false);
+    assert.equal(document.activeElement, viewport);
+    assert.deepEqual(document.focusCalls.at(-1), { element: viewport, options: { preventScroll: true } });
+    const focusCount = document.focusCalls.length;
+    viewer.close();
+    assert.equal(document.focusCalls.length, focusCount);
+  });
+}
+
+test("image viewer second open replaces the overlay and prefers currentSrc with no duplicate close effects", (t) => {
+  t.after(() => viewer.close());
+  const { document, body, mount } = createTreeDomFixture(t);
+  const [origin] = mount("<button>origin</button>");
+  origin.focus();
+  const first = document.createElement("img"), second = document.createElement("img");
+  first.src = "https://images.example.test/first.png";
+  first.alt = "First";
+  second.src = "https://images.example.test/fallback.png";
+  second.currentSrc = "https://images.example.test/selected.png";
+  second.alt = "Second";
+  body.append(first, second);
+  assert.equal(viewer.canPreview(second), true);
+  assert.equal(viewer.open(first), true);
+  const old = document.querySelector(".image-viewer");
+  assert.equal(viewer.open(second), true);
+  const overlays = document.querySelectorAll(".image-viewer");
+  assert.equal(overlays.length, 1);
+  const [overlay] = overlays;
+  assert.notEqual(overlay, old);
+  assert.equal(old.isConnected, false);
+  assert.equal(old.parentNode, null);
+  assert.equal(overlay.children[0].src, second.currentSrc);
+  assert.equal(overlay.children[0].alt, "Second");
+  assert.equal(overlay.getAttribute("aria-label"), "Image preview: Second");
+  assert.equal(overlay.children[1].textContent, "Second — Esc to close");
+  assert.equal(document.activeElement, overlay);
+  const focusCount = document.focusCalls.length;
+  assert.equal(viewer.handleKey("ArrowRight"), undefined);
+  assert.equal(viewer.isOpen(), true);
+  assert.equal(document.activeElement, overlay);
+  assert.deepEqual(document.querySelectorAll(".image-viewer"), [overlay]);
+  assert.equal(document.focusCalls.length, focusCount);
+  overlay.dispatchEvent(new Event("click"));
+  assert.equal(viewer.isOpen(), false);
+  assert.equal(document.querySelector(".image-viewer"), null);
+  assert.equal(document.activeElement, origin);
+  assert.equal(document.focusCalls.length, focusCount + 1);
+});
