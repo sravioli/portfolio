@@ -51,11 +51,21 @@ The root README and the WezTerm plugin index are generated locally in
 `src/build/readmes.ts`. Plugin descriptions come from a single GitHub API request;
 if it fails, the build warns and uses the catalog descriptions instead.
 
-## Failures
+## Build cache and refresh
 
-A failed README fetch fails the build and therefore the deployment. There is no
-silent fallback to stale content. The deployment sets `GITHUB_TOKEN` to avoid API
-rate limits.
+The deployment workflow restores a GitHub Actions cache of fetched README sources.
+Every successful live fetch refreshes the per-repository cache. If a fetch fails,
+the build uses that repository's cached README and emits a warning; if no cached
+copy exists, the original fetch error still fails the build. The cache reduces
+the impact of transient GitHub outages without silently substituting stale
+content. Pull requests can restore the cache but do not save cache entries.
+
+Set `PORTFOLIO_README_CACHE_DIR` to enable the same behavior in a local build. To
+require fresh remote content and fail instead of using cached copies, set
+`PORTFOLIO_REQUIRE_LIVE_READMES=true`; successful fetches still update the cache.
+`PORTFOLIO_README_DIR` remains the deterministic fixture/offline-build option and
+takes precedence over the remote source and cache. The deployment sets
+`GITHUB_TOKEN` to avoid API rate limits.
 
 ## Offline builds
 

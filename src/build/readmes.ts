@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   allEntries,
@@ -56,11 +56,53 @@ async function fetchText(url: string, headers: Record<string, string> = {}): Pro
   return response.text();
 }
 
-/** Reads a published README, from `PORTFOLIO_README_DIR/<repository>.md` when set (offline builds). */
+function isMissingFile(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
+/** Reads a published README, with optional fixtures and a stale-on-fetch-failure cache. */
 async function readPublishedReadme(entry: PortfolioEntry): Promise<string> {
   const fixtures = process.env.PORTFOLIO_README_DIR;
   if (fixtures) return stripBom(await readFile(path.join(fixtures, `${entry.repository}.md`), "utf8"));
-  return fetchText(rawFileUrl(entry.repository, entry.readmePath!));
+
+  const cacheDirectory = process.env.PORTFOLIO_README_CACHE_DIR;
+  const cachePath = cacheDirectory
+    ? path.join(cacheDirectory, `${entry.repository}.md`)
+    : null;
+  let source: string;
+  try {
+    source = await fetchText(rawFileUrl(entry.repository, entry.readmePath!));
+  } catch (fetchError) {
+    if (cachePath === null || process.env.PORTFOLIO_REQUIRE_LIVE_READMES === "true")
+      throw fetchError;
+    try {
+      source = await readFile(cachePath, "utf8");
+    } catch (cacheError) {
+      if (isMissingFile(cacheError)) throw fetchError;
+      throw new AggregateError(
+        [fetchError, cacheError],
+        `Unable to fetch or read cached README for ${entry.repository}`,
+      );
+    }
+    const reason = fetchError instanceof Error ? fetchError.message : String(fetchError);
+    console.warn(`warning: using cached README for ${entry.repository} after fetch failure: ${reason}`);
+    return stripBom(source);
+  }
+
+  if (cachePath !== null) {
+    try {
+      await mkdir(path.dirname(cachePath), { recursive: true });
+      await writeFile(cachePath, source, "utf8");
+    } catch (error) {
+      console.warn(`warning: unable to cache README for ${entry.repository}: ${(error as Error).message}`);
+    }
+  }
+  return stripBom(source);
 }
 
 let descriptions: Promise<Map<string, string | null>> | undefined;

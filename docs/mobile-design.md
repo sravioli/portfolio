@@ -12,7 +12,7 @@ Layout and input style switch independently:
 - **Width decides the layout.** Narrow viewports (for example `max-width: 700px`)
   use the single-pane layout; wider viewports keep the desktop split.
 - **Pointer decides the controls.** `pointer: coarse` enables touch controls
-  (floating action button, bottom sheets, touch-first hints) regardless of width.
+  and touch-first hints regardless of width.
 
 JavaScript shares the narrow-layout query from `src/lib/layout.ts`; the matching
 media queries remain in `src/styles/app.css`.
@@ -46,23 +46,19 @@ The tree becomes toggleable on every device.
 
 - The tree is a left drawer overlaying the preview with a dimmed backdrop.
 - Always closed at start; the state is not persisted.
-- Opened from the tabline tree icon or the "Files" action in the action sheet.
+- Opened from the tabline tree icon.
 - Closed by tapping the backdrop, the browser back button/gesture, or opening a
   file.
 - No edge-swipe to open: it conflicts with the iOS/Android back gestures.
-- A "Find file" bar at the top of the drawer opens the full-screen finder.
 
 ## Narrow layout
 
 - One pane at a time. The welcome screen or the open README is the home view;
-  the tree is summoned via the drawer.
-- Opening the drawer, the finder, or a sheet pushes a history entry
+  the tree is summoned via the tabline toggle.
+- Opening the drawer or finder pushes a history entry
   (`history.pushState`) so back closes it instead of leaving the site.
 - **Tabline:** tree icon, document title, actions. The close button and
   "File Explorer" label are hidden.
-- **Breadcrumbs:** collapse to the last segment; tapping it opens the picker.
-- **Headings:** the current heading sits in a sticky bar under the tabline;
-  tapping it opens the outline sheet.
 - **Statusline:** shortened but still powerline-styled:
   - mode as `N` / `C` instead of `NORMAL` / `COMMAND`;
   - path as `~` (or a home icon) instead of `/home/sravioli/...`;
@@ -79,12 +75,9 @@ and tags match the catalog.
 
 ## Touch controls
 
-- **Floating action button** opens a which-key-style bottom sheet with large
-  targets. Entries are contextual:
-  - explorer/welcome: Files, Find file, README, GitHub, Help;
-  - reading: Files, Find file, Outline, Rendered/raw, Open on GitHub, Close.
-- **Finder:** full screen, input focused on open, results kept above the soft
-  keyboard (`visualViewport`), no preview pane.
+- **Finder:** a modal dialog; on narrow layouts it uses a viewport-sized,
+  single-column layout (up to 560px tall), focuses its input on open, keeps
+  results above the soft keyboard (`visualViewport`), and hides the preview.
 - **Outline:** headings listed in a bottom sheet; tapping one scrolls to it.
 - **Help:** Vim-style help files (`src/help/*.txt`) rendered as a help
   window. On wide screens it opens beside the README like a split; at 700px
@@ -96,7 +89,8 @@ and tags match the catalog.
 - **Code blocks:** a wrap toggle on every block, remembered across visits.
 - **Welcome screen:** touch wording that points at what is on screen (the
   explorer, search and `?` icons and where they sit); every line is tappable.
-- **Fake cursor** (`nvim-cursor`) is hidden; `~` end-of-buffer markers stay.
+- **Fake cursor:** hiding `nvim-cursor` on touch is planned; `~` end-of-buffer
+  markers remain.
 - **Document actions:** while a document is open on a narrow or coarse-pointer
   layout, a toolbar under the tabline offers Outline (a modal listing the h1–h3
   headings; disabled in raw view), Open on GitHub (new tab), and Copy link.
@@ -119,9 +113,10 @@ still follows the width rule.
 - Done: explorer toggle (desktop and drawer), narrow layout, compact
   statusline, touch welcome screen, short viewports, touch-first help, code
   wrap toggle, document actions (outline dialog, Open on GitHub, Copy link),
-  44px toolbar targets.
-- Pending: floating action button and sheet, full-screen finder, collapsed
-  breadcrumbs, sticky heading bar, hiding the fake cursor on touch.
+  file finder, 44px toolbar targets.
+- Pending: floating action button and sheet, collapsed breadcrumbs with a
+  picker, sticky heading bar with an outline sheet, hiding the fake cursor on
+  touch.
 
 ## Out of scope
 

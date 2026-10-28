@@ -18,7 +18,7 @@ Thanks for your interest in improving this project.
    - `npm run check`
 4. Run tests:
    - `npm test`
-   - Tests use the built-in `node:test` runner.
+   - Unit tests use the built-in `node:test` runner. Browser smoke tests use Playwright.
 5. Build the static site into `dist/`, then preview it:
    - `npm run build`
    - `npm run preview`
@@ -30,12 +30,25 @@ Production builds also subset Fira Code from generated page content. Install Pyt
 python -m pip install -r .\src\tools\font-requirements.txt
 ```
 
-Builds fetch the catalog's external READMEs from GitHub and fail if any fetch fails.
-For offline builds, point `PORTFOLIO_README_DIR` at a directory with one
-`<repository>.md` file per external catalog entry. Edit
-`src/build/readmes.ts` to change the root README. See
+Builds fetch the catalog's external READMEs from GitHub. Set
+`PORTFOLIO_README_CACHE_DIR` to a directory to cache successful downloads and use
+them with a warning if a later fetch fails. Set
+`PORTFOLIO_REQUIRE_LIVE_READMES=true` to require fresh remote content. For
+deterministic offline builds, point `PORTFOLIO_README_DIR` at a directory with one
+`<repository>.md` file per external catalog entry; fixture files take precedence
+over the cache. Edit `src/build/readmes.ts` to change the root README. See
 [README snapshots](../docs/readme-snapshots.md) for the content pipeline and
 [performance](../docs/performance.md) for payload measurements.
+
+Pull requests run type-checking, unit tests, a production build, and browser smoke
+tests; deployment runs only for pushes to `main` and manual workflow dispatch.
+Browser tests require a successful production build and Chromium:
+
+```powershell
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
 
 The symbol font is subset to the glyphs used in `src/`. After adding or removing a
 Nerd Font icon, regenerate it with Python 3.14:
