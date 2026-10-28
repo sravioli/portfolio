@@ -510,7 +510,7 @@ export function documentOutline(html: string | null): OutlineItem[] {
     .map(([, level, id, inner]) => ({
       id,
       level: Number(level),
-      title: inner.replace(/<[^>]*>/g, "").trim(),
+      title: inner.replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim(),
     }))
     .filter((item) => item.title.length > 0);
   outlineCache = { html, items };
