@@ -40,9 +40,14 @@ over the cache. Edit `src/build/readmes.ts` to change the root README. See
 [README snapshots](../docs/readme-snapshots.md) for the content pipeline and
 [performance](../docs/performance.md) for payload measurements.
 
-Pull requests run type-checking, unit tests, a production build, and browser smoke
-tests; deployment runs only for pushes to `main` and manual workflow dispatch.
-Browser tests require a successful production build and Chromium:
+Pull requests and pushes to `main` run type-checking, unit tests, a production
+build, and browser smoke tests. Production deploys only for published GitHub
+Releases with stable `MAJOR.MINOR.PATCH` tags without a `v` prefix. The workflow
+rebuilds the release tag, then waits for approval in the `github-pages` environment.
+
+Before publishing a release, run `npm run check`, `npm test`, and `npm run build`.
+To inspect the generated site, run `npm run preview`. Browser tests require a
+successful production build and Chromium:
 
 ```powershell
 npm run build
