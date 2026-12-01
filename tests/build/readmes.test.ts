@@ -91,10 +91,13 @@ describe("readmeSource", () => {
   test("plugin index lists every plugin with its catalog description offline", async () => {
     const source = await readmeSource(find("wezterm-plugins")!);
     assert.match(source, /^# WezTerm plugins\n/);
-    for (const plugin of find("wezterm-plugins")!.children)
+    for (const plugin of find("wezterm-plugins")!.children) {
+      const owner = plugin.source?.owner ?? "sravioli";
+      const repository = plugin.source?.repository ?? plugin.repository;
       assert.ok(
-        source.includes(`- [${plugin.name}](https://github.com/sravioli/${plugin.repository}) — ${plugin.description}`),
+        source.includes(`- [${plugin.name}](https://github.com/${owner}/${repository}) — ${plugin.description}`),
         plugin.name,
       );
+    }
   });
 });

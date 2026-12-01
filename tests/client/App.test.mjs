@@ -211,7 +211,8 @@ test("start adopts selected SSR preview without replacing its node, refetching, 
 test("welcome startup adopts welcome markup and emits the initial explorer/status model", async (t) => {
   const fixture = await createApp(t, { html: "<section>SSR welcome</section>" });
   assert.equal(fixture.preview.innerHTML, "<section>SSR welcome</section>");
-  assert.match(fixture.entryList.innerHTML, /README\.md/);
+  assert.match(fixture.entryList.innerHTML, /featured\.md/);
+  assert.doesNotMatch(fixture.entryList.innerHTML, /README\.md/);
   assert.match(fixture.status.innerHTML, /NVIMTREE/);
   assert.equal(fixture.home.calls.filter(([name]) => name === "initialize").length, 1);
   assert.equal(fixture.requests.length, 0);

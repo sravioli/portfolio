@@ -1,6 +1,6 @@
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
-import { allEntries, find, rootEntry } from "../../src/lib/catalog.ts";
+import { allEntries, find, isRoot, rootEntry } from "../../src/lib/catalog.ts";
 import {
   decodeUrlComponent,
   documentKey,
@@ -19,6 +19,7 @@ import {
   rawUrl,
   siteUrl,
   SITE_DESCRIPTION,
+  socialImageUrl,
 } from "../../src/lib/routes.ts";
 
 describe("routes", () => {
@@ -71,29 +72,36 @@ describe("routes", () => {
       assert.equal(entryFromPath("/portfolio/", base), undefined);
       assert.equal(entryFromPath("/portfolio", base), undefined);
       assert.equal(entryFromPath("/portfolio/readme/", base), rootEntry);
-      assert.equal(entryFromPath("/portfolio/wezterm-plugins/nap.wz/", base), find("nap.wz"));
+      assert.equal(entryFromPath("/portfolio/wezterm-plugins/memo.wz/", base), find("memo.wz"));
       assert.equal(entryFromPath("/portfolio/missing", base), null);
       assert.equal(entryFromPath("/portfolio-other/readme/", base), null);
       assert.equal(entryFromPath("/readme/", base), null);
     }
   });
-  test("root README lives under /readme/", () => {
+  test("the landing page replaces the root README", () => {
     assert.equal(documentSlug(rootEntry), "readme");
-    assert.equal(documentUrl(rootEntry), "/readme/");
+    assert.equal(documentUrl(rootEntry), "/");
     assert.equal(fragmentUrl(rootEntry), "/fragments/readme.html");
     assert.equal(rawUrl(rootEntry), "/raw/readme.md");
   });
 
+  test("social cards are project-specific", () => {
+    assert.equal(socialImageUrl(undefined), "/og/home.png");
+    assert.equal(socialImageUrl(find("strata")!), "/og/strata.png");
+    assert.equal(socialImageUrl(find("featured.md")!), "/og/featured.md.png");
+  });
+
   test("nested documents use their catalog path", () => {
-    const plugin = find("nap.wz")!;
-    assert.equal(documentSlug(plugin), "wezterm-plugins/nap.wz");
-    assert.equal(documentUrl(plugin), "/wezterm-plugins/nap.wz/");
-    assert.equal(documentKey(plugin), "nap.wz");
-    assert.equal(fragmentUrl(plugin), "/fragments/nap.wz.html");
+    const plugin = find("memo.wz")!;
+    assert.equal(documentSlug(plugin), "wezterm-plugins/memo.wz");
+    assert.equal(documentUrl(plugin), "/wezterm-plugins/memo.wz/");
+    assert.equal(documentKey(plugin), "memo.wz");
+    assert.equal(fragmentUrl(plugin), "/fragments/memo.wz.html");
   });
 
   test("every document URL resolves back to its entry", () => {
-    for (const entry of allEntries()) assert.equal(entryFromPath(documentUrl(entry)), entry);
+    for (const entry of allEntries().filter((item) => !isRoot(item)))
+      assert.equal(entryFromPath(documentUrl(entry)), entry);
   });
 
   test("document keys are unique", () => {
@@ -108,7 +116,7 @@ describe("routes", () => {
 
   test("paths match case-insensitively without a trailing slash", () => {
     assert.equal(entryFromPath("/README"), rootEntry);
-    assert.equal(entryFromPath("/Wezterm-Plugins/NAP.wz"), find("nap.wz"));
+    assert.equal(entryFromPath("/Wezterm-Plugins/MEMO.wz"), find("memo.wz"));
   });
 
   for (const path of ["/bogus/", "/nap.wz/", "/chrono/extra/", "/wezterm/nap.wz/", "/readme/chrono/", "/%E0%A4%A/"])

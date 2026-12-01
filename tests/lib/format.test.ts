@@ -97,15 +97,15 @@ test("splitPath preserves the root and final segment while abbreviating only par
   for (const [root, segments, abbreviate, expected] of cases)
     assert.deepEqual(splitPath(root, segments, abbreviate), expected);
 
-  const folder = find("nap.wz");
+  const folder = find("memo.wz");
   assert.ok(folder);
   assert.deepEqual(statusPaths(rootEntry), {
     full: { head: "", tail: "~" },
     short: { head: "", tail: "~" },
   });
   assert.deepEqual(statusPaths(folder), {
-    full: { head: "~/wezterm-plugins/", tail: "nap.wz" },
-    short: { head: "~/w/", tail: "nap.wz" },
+    full: { head: "~/wezterm-plugins/", tail: "memo.wz" },
+    short: { head: "~/w/", tail: "memo.wz" },
   });
 });
 

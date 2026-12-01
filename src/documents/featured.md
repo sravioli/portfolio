@@ -1,9 +1,31 @@
 # Featured
 
-Two projects worth a closer look. For each one: the problem, where to see
-it, what I did, and one technical decision I would make again. Both are
+Three projects worth a closer look. For each one: the problem, where to see
+it, what I did, and one technical decision I would make again. All are
 solo projects, so "my contribution" means design, implementation, tests, and
 release tooling.
+
+## strata
+
+**Status.** Beta. The repository contains working services and tests, but the
+project does not have a stable public release yet.
+
+**Problem.** Multi-tenant document search needs a strict isolation boundary,
+durable revision handling, and safe extraction before it can return useful
+results.
+
+**Demonstration.** [strata](strata/) and its
+[repository](https://github.com/sravioli/strata).
+
+**My contribution.** A Rust backend for document upload, revision processing,
+PostgreSQL-backed search, S3-compatible storage, trusted identity providers,
+and per-tenant authorization. Extraction runs in a separate sandbox without
+credentials or network access.
+
+**Technical decision.** Put authorization in one pure decision function and
+keep the tenant boundary in the shared database schema. The same rule covers
+the authorization behavior, while the database and integration tests cover the
+system around it.
 
 ## chrono
 
@@ -43,6 +65,6 @@ command picker, a help overlay, user overrides, and conflict diagnostics.
 definitions generate the bindings, the hint bar, the command picker, and the
 help overlay, so documentation cannot drift from behaviour. Optional
 dependencies degrade gracefully: without
-[ribbon.wz](wezterm-plugins/ribbon.wz/), labels fall back to
-`wezterm.format`, and without [log.wz](wezterm-plugins/log.wz/), logging
-falls back to WezTerm's own functions.
+[ribbon.wz](https://github.com/sravioli/ribbon.wz) (archived), labels fall back
+to `wezterm.format`, and without [log.wz](https://github.com/sravioli/log.wz)
+(archived), logging falls back to WezTerm's own functions.

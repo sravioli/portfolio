@@ -118,7 +118,7 @@ export function resolveUrl(entry: PortfolioEntry, value: string, image: boolean)
   if (absolute) return absolute.href;
   const local = resolveLocalDocumentUrl(entry, value, image);
   if (local !== null) return local;
-  const repository = isRoot(entry) ? OWNER : entry.repository;
+  const repository = entry.source?.repository ?? (isRoot(entry) ? OWNER : entry.repository);
   const directory =
     entry.readmePath === null
       ? ""
@@ -127,7 +127,9 @@ export function resolveUrl(entry: PortfolioEntry, value: string, image: boolean)
     ? value.replace(/^\/+/, "")
     : [directory, value].filter((segment) => segment.length > 0).join("/");
   const path = normalizeRepositoryPath(relative);
-  return image ? rawFileUrl(repository, path) : fileUrl(repository, path);
+  return image
+    ? rawFileUrl(repository, path, entry.source?.owner)
+    : fileUrl(repository, path, entry.source?.owner);
 }
 
 function isAllowedUrl(value: string): boolean {

@@ -77,10 +77,28 @@ export function start(): void {
   const sources = new Map<string, string>();
 
   const shell = required<HTMLElement>(document, ".portfolio-shell");
+  const pageAnnouncement = document.querySelector<HTMLElement>("#page-announcement");
   const tabline = new Region(required(shell, ".tabline"));
   const entryList = required<HTMLElement>(shell, ".entry-list");
   const explorer = new Region(entryList);
-  const breadcrumb = new Region(required(shell, ".breadcrumb"));
+  const breadcrumbElement = required<HTMLElement>(shell, ".breadcrumb");
+  const breadcrumb = new Region(breadcrumbElement);
+  const revealCurrentBreadcrumb = (): void => {
+    const crumbs = breadcrumbElement.querySelectorAll<HTMLElement>(".crumb");
+    const currentCrumb = crumbs[crumbs.length - 1] ?? null;
+    breadcrumbElement.scrollLeft =
+      currentCrumb === null
+        ? 0
+        : Math.max(
+            0,
+            Math.ceil(
+              currentCrumb.offsetLeft +
+                currentCrumb.offsetWidth -
+                breadcrumbElement.clientWidth +
+                1,
+            ),
+          );
+  };
   const openErrorHost = new Region(required(shell, ".open-error"));
   const preview = required<HTMLElement>(shell, ".preview-scroll");
   const statusline = required<HTMLElement>(shell, ".statusline");
@@ -173,6 +191,7 @@ export function start(): void {
     syncThemeToggle();
     explorer.update(view.renderExplorerEntries(current));
     breadcrumb.update(view.renderBreadcrumb(current));
+    revealCurrentBreadcrumb();
     documentActions.update(view.renderDocumentActions(current));
     openErrorHost.update(view.renderOpenError(openError));
     renderPreview(current);
@@ -591,6 +610,13 @@ export function start(): void {
     else {
       clearDocumentContent();
       render();
+    }
+    home.focusPreview();
+    if (pageAnnouncement !== null) {
+      pageAnnouncement.textContent = "";
+      requestAnimationFrame(() => {
+        pageAnnouncement.textContent = `Opened ${pageTitle(state.currentDocument ?? undefined)}`;
+      });
     }
   }
 
@@ -1011,7 +1037,6 @@ export function start(): void {
       render();
       focusExplorer();
     },
-    "open-readme": () => openRepository(""),
     "open-featured": () => openRepository("featured.md"),
     outline: () => {
       outlineOpen = true;
@@ -1125,6 +1150,8 @@ export function start(): void {
 
   home.initialize(adapter, state.keyboardEnabled, state.leader);
   initializeExplorer();
+  if (typeof ResizeObserver !== "undefined")
+    new ResizeObserver(revealCurrentBreadcrumb).observe(breadcrumbElement);
   render();
   if (initialHelp && helpShown !== null) {
     positionHelp(helpShown.tag);

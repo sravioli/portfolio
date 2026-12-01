@@ -30,6 +30,16 @@ const noReadme = {
   isProjectFile: false,
   isReadmeLocal: false,
 };
+const kanagawa = {
+  name: "kanagawa.wz",
+  repository: "kanagawa.wz",
+  source: { owner: "kanagawa-community", repository: "wezterm" },
+  description: "Kanagawa themes for WezTerm",
+  readmePath: "README.md",
+  children: [],
+  isProjectFile: true,
+  isReadmeLocal: false,
+};
 const plugins = {
   name: "WezTerm plugins",
   repository: "wezterm-plugins",
@@ -75,7 +85,7 @@ const fakeFsSource = `
   }
 `;
 const urlsModule = dataModule(`
-  export const rawFileUrl = (repository, file) => \`https://raw.test/\${repository}/\${file}\`;
+  export const rawFileUrl = (repository, file, owner) => \`https://raw.test/\${owner ? owner + "/" : ""}\${repository}/\${file}\`;
   export const repositoryUrl = (repository) => \`https://github.test/\${repository}\`;
   export const REPOSITORIES_API_URL = "https://api.test/repos";
 `);
@@ -156,6 +166,26 @@ test("README fixtures take precedence over fetch and strip one leading BOM", asy
     assert.equal(await readmes.readmeSource(entries[3].children[0]), "\uFEFFfixture\r\n");
     assert.deepEqual(fs.state.readCalls, [[path.join("fixture-root", "alpha.md"), "utf8"]]);
     assert.equal(fetches, 0);
+  } finally {
+    restore();
+  }
+});
+
+test("moved README fetches from its configured community repository", async (t) => {
+  const restore = setEnvironment({});
+  try {
+    const { readmes } = await freshReadmes();
+    let requestedUrl = "";
+    t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return response("# Kanagawa\n");
+    });
+
+    assert.equal(await readmes.readmeSource(kanagawa), "# Kanagawa\n");
+    assert.equal(
+      requestedUrl,
+      "https://raw.test/kanagawa-community/wezterm/README.md",
+    );
   } finally {
     restore();
   }

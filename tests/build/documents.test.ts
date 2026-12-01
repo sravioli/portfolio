@@ -7,14 +7,15 @@ import { getStaticPaths as rawPaths } from "../../src/pages/raw/[key].md.ts";
 
 test("asset paths enumerate every catalog entry once in catalog order", () => {
   const paths = documentAssetPaths();
-  assert.deepEqual(paths.map(({ props }) => props.entry), allEntries());
+  const documents = allEntries().filter((entry) => entry.repository.length > 0);
+  assert.deepEqual(paths.map(({ props }) => props.entry), documents);
   const keys = paths.map(({ params }) => params.key);
-  assert.equal(new Set(keys).size, allEntries().length);
+  assert.equal(new Set(keys).size, documents.length);
   assert.ok(keys.every((key) => !key.includes("/")));
-  assert.deepEqual(paths[0], { params: { key: "readme" }, props: { entry: rootEntry } });
-  assert.deepEqual(paths.find(({ params }) => params.key === "nap.wz"), {
-    params: { key: "nap.wz" },
-    props: { entry: find("nap.wz") },
+  assert.deepEqual(paths[0], { params: { key: "featured.md" }, props: { entry: find("featured.md") } });
+  assert.deepEqual(paths.find(({ params }) => params.key === "memo.wz"), {
+    params: { key: "memo.wz" },
+    props: { entry: find("memo.wz") },
   });
   assert.deepEqual(paths.find(({ params }) => params.key === "featured.md"), {
     params: { key: "featured.md" },

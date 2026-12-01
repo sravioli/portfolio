@@ -7,10 +7,10 @@ describe("FileSearch", () => {
   test("search empty query includes every catalog entry once", () => {
     const results = search("");
 
-    assert.equal(results.length, allEntries().length);
+    assert.equal(results.length, allEntries().length - 1);
     assert.equal(new Set(results.map((result) => result.path)).size, results.length);
-    assert.ok(results.some((result) => result.path === "README.md" && isRoot(result.entry)));
-    assert.ok(results.some((result) => result.path === "wezterm-plugins/nap.wz/README.md"));
+    assert.ok(results.every((result) => !isRoot(result.entry)));
+    assert.ok(results.some((result) => result.path === "wezterm-plugins/memo.wz/.github/readme.md"));
     assert.ok(results.some((result) => result.entry.repository === "nvim"));
     for (const result of results) assert.deepEqual(result.matches, []);
   });
@@ -55,7 +55,7 @@ describe("FileSearch", () => {
   test("search whitespace query returns all entries without highlights", () => {
     const results = search(" \t ");
 
-    assert.equal(results.length, allEntries().length);
+    assert.equal(results.length, allEntries().length - 1);
     for (const result of results) assert.deepEqual(result.matches, []);
   });
 
@@ -65,17 +65,17 @@ describe("FileSearch", () => {
 
     assert.equal(chrono.length, 1);
     assert.deepEqual(chrono[0].matches, [0, 1, 2, 3]);
-    assert.equal(totalCount, allEntries().length);
+    assert.equal(totalCount, allEntries().length - 1);
   });
 
   test("search start-position penalty ranks earlier equal-gap matches first", () => {
     const results = search("rea");
     const paths = results.slice(0, 2).map((result) => result.path);
 
-    assert.deepEqual(paths, ["README.md", "nvim/README.md"]);
+    assert.deepEqual(paths, ["nvim/README.md", "strata/README.md"]);
     assert.deepEqual(results.slice(0, 2).map((result) => result.matches), [
-      [0, 1, 2],
       [5, 6, 7],
+      [2, 8, 9],
     ]);
   });
 
@@ -84,16 +84,16 @@ describe("FileSearch", () => {
     const paths = results.slice(0, 4).map((result) => result.path);
 
     assert.deepEqual(paths, [
-      "wezterm-plugins/nap.wz/README.md",
-      "wezterm-plugins/log.wz/.github/readme.md",
       "wezterm-plugins/memo.wz/.github/readme.md",
       "wezterm-plugins/warp.wz/.github/readme.md",
+      "wezterm-plugins/stargaze.wz/.github/readme.md",
+      "wezterm-plugins/chord.wz/.github/readme.md",
     ]);
     assert.deepEqual(results.slice(0, 4).map((result) => result.matches), [
-      [2, 21],
-      [2, 21],
       [2, 22],
       [2, 22],
+      [2, 22],
+      [2, 23],
     ]);
   });
 

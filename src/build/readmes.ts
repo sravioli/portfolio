@@ -12,7 +12,7 @@ import { stripBom } from "../lib/format.ts";
 
 export const ROOT_README_SOURCE = `# Hi, I'm Simone.
 
-I'm an Associate Product Software Engineer at Wolters Kluwer Italia, in Bari. At work I build and
+I'm an Associate Product Software Engineer at Wolters Kluwer Italia. I build and
 maintain .NET product software: C# services, ASP.NET back ends, and MAUI apps.
 
 Outside work I make tools for the tools I use every day. I like small, well-tested libraries with
@@ -21,9 +21,10 @@ honest documentation, editors that get out of the way, and measuring before opti
 ## Where to start
 
 - [featured.md](featured.md) — three projects with the problem, the demo, my part, and one
-  technical decision each. Includes before/after numbers for this site's move from Blazor to Astro.
+  technical decision each.
+- [strata](strata/) — a multi-tenant document indexing and search backend, currently in beta.
 - [chrono](chrono/) — a zero-dependency benchmarking engine for Lua 5.1 and LuaJIT.
-- [wezterm-plugins](wezterm-plugins/) — eleven small, composable plugins for the WezTerm terminal.
+- [wezterm-plugins](wezterm-plugins/) — twelve plugins for the WezTerm terminal.
 - [nvim](nvim/) — the Neovim setup this site imitates.
 
 ## What I use
@@ -42,6 +43,7 @@ export const NO_README_SOURCE = "No README published.";
 // Documents written for this site, read from src/documents at build time.
 const LOCAL_DOCUMENTS: Readonly<Record<string, string>> = {
   "featured.md": "featured.md",
+  strata: "strata.md",
   nvim: "nvim.md",
 };
 
@@ -76,7 +78,13 @@ async function readPublishedReadme(entry: PortfolioEntry): Promise<string> {
     : null;
   let source: string;
   try {
-    source = await fetchText(rawFileUrl(entry.repository, entry.readmePath!));
+    source = await fetchText(
+      rawFileUrl(
+        entry.source?.repository ?? entry.repository,
+        entry.readmePath!,
+        entry.source?.owner,
+      ),
+    );
   } catch (fetchError) {
     if (cachePath === null || process.env.PORTFOLIO_REQUIRE_LIVE_READMES === "true")
       throw fetchError;
@@ -140,7 +148,10 @@ async function buildPluginReadme(): Promise<string> {
     plugins
       .map(
         (plugin) =>
-          `- [${plugin.name}](${repositoryUrl(plugin.repository)}) — ` +
+          `- [${plugin.name}](${repositoryUrl(
+            plugin.source?.repository ?? plugin.repository,
+            plugin.source?.owner,
+          )}) — ` +
           `${lookup.get(plugin.repository.toLowerCase()) ?? plugin.description}`,
       )
       .join("\n") +
@@ -150,8 +161,8 @@ async function buildPluginReadme(): Promise<string> {
 
 /** Returns the README source shown for an entry, fetching published READMEs at build time. */
 export async function readmeSource(entry: PortfolioEntry): Promise<string> {
+  if (isRoot(entry)) return ROOT_README_SOURCE;
   if (entry.isReadmeLocal) {
-    if (isRoot(entry)) return ROOT_README_SOURCE;
     const file = LOCAL_DOCUMENTS[entry.repository];
     if (file !== undefined) return stripBom(await readFile(localDocumentPath(file), "utf8"));
     return buildPluginReadme();
@@ -161,4 +172,5 @@ export async function readmeSource(entry: PortfolioEntry): Promise<string> {
 }
 
 // Entries without a README still open as a document that says so, like the original app.
-export const documentEntries = (): readonly PortfolioEntry[] => allEntries();
+export const documentEntries = (): readonly PortfolioEntry[] =>
+  allEntries().filter((entry) => !isRoot(entry));

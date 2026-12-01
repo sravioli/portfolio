@@ -8,7 +8,6 @@ describe("EditPathCommand", () => {
     const cases: [command: string, expectedRepository: string, expectedSelection: string][] = [
       [":e chrono/.github/readme.md", "chrono", "README.md"],
       [":edit ./chrono\\.github\\readme.md", "chrono", "README.md"],
-      [":e README.md", "", "README.md"],
       [":e wezterm-plugins/memo.wz/.github/readme.md", "memo.wz", "memo.wz"],
     ];
     for (const [command, expectedRepository, expectedSelection] of cases) {
@@ -39,6 +38,20 @@ describe("EditPathCommand", () => {
         }
       });
     }
+  });
+
+  test(":e README.md returns to the merged landing page", () => {
+    const state = new NavigationState();
+    state.navigateTo("chrono");
+    state.isExplorerOpen = false;
+
+    const result = handleCommand(state, ":e README.md");
+
+    assert.equal(result, "OpenReadme");
+    assert.equal(state.currentDocument, null);
+    assert.equal(state.isWelcome, true);
+    assert.equal(state.isReading, false);
+    assert.equal(state.isExplorerOpen, true);
   });
 
   test("handle edit command with unknown readme path preserves current document", () => {

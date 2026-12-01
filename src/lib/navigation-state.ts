@@ -187,6 +187,10 @@ export class NavigationState {
   navigateTo(repository: string): PortfolioEntry | null {
     const entry = find(repository);
     if (!entry) return null;
+    if (isRoot(entry)) {
+      this.closeDocument();
+      return null;
+    }
     this.currentFolder = entry;
     this.isWelcome = false;
     this.#selectDocument(entry);
@@ -194,6 +198,11 @@ export class NavigationState {
   }
 
   navigateToReadme(path: string): PortfolioEntry | null {
+    const normalized = path.replaceAll("\\", "/").replace(/^\.\//, "");
+    if (normalized.toUpperCase() === "README.MD") {
+      this.closeDocument();
+      return rootEntry;
+    }
     const entry = findByReadmePath(path);
     return entry ? this.navigateTo(entry.repository) : null;
   }

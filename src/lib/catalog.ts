@@ -1,6 +1,7 @@
 export interface PortfolioEntry {
   readonly name: string;
   readonly repository: string;
+  readonly source?: { readonly owner: string; readonly repository: string };
   readonly description: string;
   readonly readmePath: string | null;
   readonly children: readonly PortfolioEntry[];
@@ -55,9 +56,22 @@ function entry(
   description: string,
   readmePath: string | null,
   children: PortfolioEntry[] = [],
-  { isProjectFile = false, isReadmeLocal = false } = {},
+  {
+    isProjectFile = false,
+    isReadmeLocal = false,
+    source,
+  }: { isProjectFile?: boolean; isReadmeLocal?: boolean; source?: PortfolioEntry["source"] } = {},
 ): PortfolioEntry {
-  return { name, repository, description, readmePath, children, isProjectFile, isReadmeLocal };
+  return {
+    name,
+    repository,
+    description,
+    readmePath,
+    children,
+    isProjectFile,
+    isReadmeLocal,
+    ...(source === undefined ? {} : { source }),
+  };
 }
 
 const project = (
@@ -70,14 +84,15 @@ const plugin = (
   name: string,
   description: string,
   readmePath = ".github/readme.md",
+  source?: PortfolioEntry["source"],
 ): PortfolioEntry =>
-  entry(`${name}.wz`, `${name}.wz`, description, readmePath, [], { isProjectFile: true });
+  entry(`${name}.wz`, `${name}.wz`, description, readmePath, [], { isProjectFile: true, source });
 
 const root = entry(
   "sravioli",
   "",
   "Simone Fidanza's projects",
-  "README.md",
+  null,
   [
     entry(
       "featured.md",
@@ -86,6 +101,14 @@ const root = entry(
       null,
       [],
       { isProjectFile: true, isReadmeLocal: true },
+    ),
+    entry(
+      "strata",
+      "strata",
+      "A multi-tenant document indexing and search backend, currently in beta.",
+      null,
+      [],
+      { isReadmeLocal: true },
     ),
     project("chrono", "Zero-dependency benchmarking for Lua."),
     entry("nvim", "nvim", "My Neovim configuration.", null, [], { isReadmeLocal: true }),
@@ -98,20 +121,24 @@ const root = entry(
       [
         plugin("beacon", "Non-blocking update notifications."),
         plugin("chord", "Vim-style key mappings and hints."),
-        plugin("kanagawa", "Kanagawa color schemes for WezTerm."),
+        plugin("harbor", "Workspace picker and session save/restore for WezTerm."),
+        plugin("jetpack", "Version pinning and lockfiles for WezTerm plugins."),
+        plugin("kanagawa", "Kanagawa color schemes for WezTerm.", "README.md", {
+          owner: "kanagawa-community",
+          repository: "wezterm",
+        }),
         plugin("lantern", "Configurable selection menus."),
-        plugin("log", "Lightweight, pluggable logging."),
         plugin("memo", "Memoization, caching, and persistent state."),
-        plugin("nap", "A lazy.nvim-inspired plugin manager for WezTerm.", "README.md"),
-        plugin("ribbon", "Styled text segments for WezTerm UI."),
+        plugin("mosaic", "Modular status bar engine with presets for WezTerm."),
         plugin("sigil", "Icons and identity colors."),
+        plugin("stargaze", "Automatically stars the WezTerm plugins you use."),
         plugin("warden", "Schema validation for plugins and configuration."),
         plugin("warp", "Utilities for WezTerm."),
       ],
       { isReadmeLocal: true },
     ),
   ],
-  { isReadmeLocal: true },
+  { isReadmeLocal: false },
 );
 
 export const rootEntry: PortfolioEntry = root;

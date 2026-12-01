@@ -1,5 +1,6 @@
 import {
   documentFileName,
+  find,
   findParent,
   getAncestry,
   hasReadme,
@@ -166,6 +167,10 @@ export function renderExplorerEntry(item: ExplorerItem, index: number, selected:
 }
 
 export const renderExplorerEntries = ({ state }: ViewModel): string =>
+  `<a class="entry explorer-home" href="${siteUrl("")}" title="Return to the landing page">` +
+  `<span class="tree-chevron" aria-hidden="true"></span>` +
+  `<span class="entry-icon file-icon" aria-hidden="true">${ICON_FILE}</span>` +
+  `<span>home.md</span></a>` +
   state.entries
     .map((item, index) => renderExplorerEntry(item, index, index === state.selectedIndex))
     .join("");
@@ -220,35 +225,117 @@ export function renderBreadcrumb(model: ViewModel): string {
 const EOB_SHORT = '<div class="eob-markers" aria-hidden="true">~<br>~<br>~</div>';
 const EOB_LONG = '<div class="eob-markers" aria-hidden="true">~<br>~<br>~<br>~<br>~</div>';
 
+export function renderPrimaryNavigation(): string {
+  const home = siteUrl("");
+  return (
+    `<nav class="site-nav" aria-label="Primary">` +
+    `<div class="site-nav-links">` +
+    `<a href="${home}#featured-work">Projects</a>` +
+    `<a href="${home}#about">About</a>` +
+    `<a href="${siteUrl("contact/")}">Contact</a>` +
+    `</div></nav>`
+  );
+}
+
+function renderProjectCard(
+  entry: PortfolioEntry,
+  summary: string,
+  technologies: readonly string[],
+  caseStudyUrl: string,
+  status?: string,
+): string {
+  return (
+    `<article class="project-card">` +
+    `<div class="project-card-meta">${status ? `<span class="project-status">${text(status)}</span>` : ""}</div>` +
+    `<h3><a href="${documentUrl(entry)}">${text(entry.name)}</a></h3>` +
+    `<p>${text(summary)}</p>` +
+    `<ul class="project-tags">${technologies.map((item) => `<li>${text(item)}</li>`).join("")}</ul>` +
+    `<div class="project-links"><a href="${caseStudyUrl}">Read case study</a>` +
+    `<a href="${githubUrl(entry)}" target="_blank" rel="noopener noreferrer">Repository` +
+    `<span class="visually-hidden"> (opens in a new tab)</span></a></div></article>`
+  );
+}
+
 export function renderWelcome(model: ViewModel): string {
   const { state } = model;
-  const find = text(leaderNotation("ff", state.devNotation, state.leaderLabel));
-  const readme = attr("href", documentUrl(rootEntry));
+  const findHint = text(leaderNotation("ff", state.devNotation, state.leaderLabel));
   const featured = rootEntry.children.find(isStandaloneDocument);
   const featuredHint = (verb: string): string =>
     featured === undefined
       ? ""
-      : `<a${attr("href", documentUrl(featured))} data-action="open-featured"><span>${verb} <span class="welcome-key">${text(featured.name)}</span></span><span>for three projects in depth</span></a>`;
+      : `<a${attr("href", documentUrl(featured))} data-action="open-featured"><span>${verb} <span class="welcome-key">${text(featured.name)}</span></span><span>for three project case studies</span></a>`;
+  const strata = find("strata")!;
+  const chrono = find("chrono")!;
+  const chord = find("chord.wz")!;
+  const featuredPage = documentUrl(featured!);
+  const about = attr("href", siteUrl("#about"));
+  const projects =
+    renderProjectCard(
+      strata,
+      "Multi-tenant document indexing and search with strict isolation, durable revisions, and sandboxed extraction.",
+      ["Rust", "PostgreSQL", "S3"],
+      `${featuredPage}#readme-strata`,
+      "Beta",
+    ) +
+    renderProjectCard(
+      chrono,
+      "A zero-dependency Lua benchmark engine with isolated runs and reproducible text and JSON reports.",
+      ["Lua", "LuaJIT", "FFI"],
+      `${featuredPage}#readme-chrono`,
+    ) +
+    renderProjectCard(
+      chord,
+      "Vim-style WezTerm bindings that generate interaction hints, help, and searchable commands from one definition.",
+      ["Lua", "WezTerm", "Tooling"],
+      `${featuredPage}#readme-chord-wz`,
+    );
   return (
-    `<section class="welcome-screen" aria-label="Welcome"><h1>SRAVIO.LI</h1>` +
-    `<p>Simone Fidanza<br>.NET dev - C#, ASP.NET, MAUI. I also write Lua, Python, and some C/C++.<br>` +
-    `<a href="https://github.com/sravioli">github.com/sravioli</a></p>` +
+    `<section class="welcome-screen" aria-label="Welcome">` +
+    `<header class="welcome-intro"><p class="welcome-eyebrow">Associate Product Software Engineer</p>` +
+    `<h1>Simone Fidanza</h1><p class="welcome-lead">Software engineer focused on C# and developer tooling.</p>` +
+    `<p class="welcome-summary">At Wolters Kluwer Italia, I build and maintain C#, ASP.NET, and MAUI software. ` +
+    `Outside work, I make tested tools for editors, terminals, and technical workflows.</p>` +
+    `<div class="welcome-cta"><a class="primary-action primary-action-main"${attr("href", documentUrl(featured!))} data-action="open-featured">View featured work</a>` +
+    `<a class="primary-action"${about}>Read about me</a></div>` +
+    `</header>` +
+    `<section id="about" class="welcome-about" aria-labelledby="about-title">` +
+    `<div class="section-heading"><div><p class="section-kicker">About</p>` +
+    `<h2 id="about-title">What I build and why</h2></div></div>` +
+    `<div class="about-grid"><article><p>I am an Associate Product Software Engineer at Wolters Kluwer Italia. ` +
+    `I build and maintain C# services, ASP.NET back ends, and MAUI apps.</p>` +
+    `<p>Outside work, I make tools for the tools I use each day. I prefer small, well-tested libraries, ` +
+    `clear documentation, quiet editors, and measurement before optimization.</p></article>` +
+    `<article><h3>What I use</h3><p>C#, ASP.NET, and MAUI at work.</p>` +
+    `<p>Lua, Python, and some C/C++ in my own time.</p></article>` +
+    `<article class="about-start"><h3>Where to start</h3><ul>` +
+    `<li><a href="${featuredPage}">featured.md</a>: three projects with the problem, demo, my part, and one technical decision.</li>` +
+    `<li><a href="${documentUrl(strata)}">strata</a>: a multi-tenant document indexing and search backend in beta.</li>` +
+    `<li><a href="${documentUrl(chrono)}">chrono</a>: a zero-dependency benchmark engine for Lua 5.1 and LuaJIT.</li>` +
+    `<li><a href="${documentUrl(find("wezterm-plugins")!)}">wezterm-plugins</a>: twelve plugins for the WezTerm terminal.</li>` +
+    `<li><a href="${documentUrl(find("nvim")!)}">nvim</a>: the Neovim setup that this site imitates.</li>` +
+    `</ul></article></div></section>` +
+    `<section id="featured-work" class="featured-work" aria-labelledby="featured-work-title">` +
+    `<div class="section-heading"><div><p class="section-kicker">Selected work</p>` +
+    `<h2 id="featured-work-title">Three projects, three different constraints</h2></div>` +
+    `<a href="${documentUrl(featured!)}">All case studies</a></div>` +
+    `<div class="project-grid">${projects}</div></section>` +
+    `<details class="welcome-interface"><summary>Explore this portfolio like a Neovim session</summary>` +
     `<div class="welcome-hints keyboard-hints">` +
-    `<a${readme} data-action="open-readme"><span>open <span class="welcome-key">README.md</span></span><span>to get to know me</span></a>` +
     featuredHint("open") +
     `<button type="button" data-action="focus-explorer"><span>press <span class="welcome-key">j / k</span></span><span>to browse projects with the tree focused</span></button>` +
     `<button type="button" data-action="open-selected"><span>press <span class="welcome-key">Enter</span></span><span>to open the selection</span></button>` +
-    `<button type="button" data-action="find"><span>press <span class="welcome-key">${find}</span></span><span>to find a file</span></button>` +
+    `<button type="button" data-action="back"><span>press <span class="welcome-key">-</span></span><span>to return to the parent</span></button>` +
+    `<button type="button" data-action="focus-explorer"><span>type <span class="welcome-key">:Ex</span></span><span>to open the explorer</span></button>` +
+    `<button type="button" data-action="find"><span>press <span class="welcome-key">${findHint}</span></span><span>to find a file</span></button>` +
     `<div><span>press <span class="welcome-key">gx</span></span><span>to open the link under the cursor</span></div>` +
     `<button type="button" data-action="help"><span>type <span class="welcome-key">:help<span class="welcome-enter">&lt;Enter&gt;</span></span></span><span>for keyboard help</span></button>` +
     `</div><div class="welcome-hints touch-hints">` +
-    `<a${readme} data-action="open-readme"><span>read <span class="welcome-key">README.md</span></span><span>to get to know me</span></a>` +
     featuredHint("read") +
     `<button type="button" data-action="open-explorer"><span>tap <span class="welcome-key welcome-icon" aria-hidden="true">${ICON_EXPLORER}</span><span class="visually-hidden">Files</span> top left</span><span>to browse projects</span></button>` +
     `<button type="button" data-action="find"><span>tap <span class="welcome-key welcome-icon" aria-hidden="true">${ICON_FIND}</span><span class="visually-hidden">Find</span> top right</span><span>to search for a project</span></button>` +
     `<button type="button" data-action="help"><span>tap <span class="welcome-key">?</span> top right</span><span>to see what else you can do</span></button>` +
     `</div><p class="welcome-footer">Mouse and touch work here, too.</p>` +
-    `<p class="welcome-footer touch-footer">Or tap any line above.</p></section>`
+    `<p class="welcome-footer touch-footer">Or tap any line above.</p></details></section>`
   );
 }
 
@@ -487,7 +574,7 @@ export function githubUrl(entry: PortfolioEntry): string {
   if (isStandaloneDocument(entry)) return fileUrl(SITE_REPOSITORY, `src/documents/${entry.name}`);
   if (entry.isReadmeLocal && entry.children.length > 0)
     return `${profile}?tab=repositories&q=${encodeURIComponent(".wz")}`;
-  return repositoryUrl(entry.repository);
+  return repositoryUrl(entry.source?.repository ?? entry.repository, entry.source?.owner);
 }
 
 const SITE_REPOSITORY = "portfolio";
@@ -571,6 +658,7 @@ export function renderShell(model: ViewModel): string {
   const { state } = model;
   return (
     `<div class="skip-link"><a href="#portfolio-main">Skip to content</a></div>` +
+    `<p id="page-announcement" class="visually-hidden" role="status" aria-live="polite"></p>` +
     `<div class="portfolio-shell" data-reading="${state.isReading}" data-explorer="${model.explorer}" data-help="${state.isHelpOpen ? "open" : "closed"}">` +
     `<header class="tabline">${renderTabline(model)}</header>` +
     `<div class="workspace"><div class="explorer-backdrop" aria-hidden="true" data-action="close-explorer"></div>` +
@@ -578,7 +666,8 @@ export function renderShell(model: ViewModel): string {
     `<div class="explorer-path">/home/${text(rootEntry.name)}/</div>` +
     `<nav class="entry-list" aria-label="Project files">${renderExplorerEntries(model)}</nav></aside>` +
     `<main id="portfolio-main" class="preview-area">` +
-    `<div class="breadcrumb" aria-label="Current location">${renderBreadcrumb(model)}</div>` +
+    `<div class="location-bar"><div class="breadcrumb" aria-label="Current location">${renderBreadcrumb(model)}</div>` +
+    `${renderPrimaryNavigation()}</div>` +
     `<div class="document-actions" role="toolbar" aria-label="Document actions">${renderDocumentActions(model)}</div>` +
     `<div class="open-error">${renderOpenError(model.openError)}</div>` +
     `<section class="preview-scroll" data-welcome="${state.isWelcome}" tabindex="0">${renderPreview(model)}</section>` +

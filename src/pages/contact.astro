@@ -1,0 +1,101 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE_TITLE, siteUrl } from "../lib/routes.ts";
+---
+
+<Base
+  title={`Contact | ${SITE_TITLE}`}
+  description="Contact Simone Fidanza by email, GitHub, or LinkedIn."
+  socialImage={siteUrl("og/home.png")}
+>
+  <main class="contact-page">
+    <nav class="contact-page-nav" aria-label="Primary">
+      <a class="site-mark" href={siteUrl("")}>sravio.li</a>
+      <div class="site-nav-links">
+        <a href={siteUrl("") + "#featured-work"}>Projects</a>
+        <a href={siteUrl("") + "#about"}>About</a>
+        <a href={siteUrl("contact/")} aria-current="page">Contact</a>
+      </div>
+    </nav>
+
+    <section class="contact-card" aria-labelledby="contact-title">
+      <p class="section-kicker">Contact</p>
+      <h1 id="contact-title">Contact</h1>
+      <p class="contact-intro">
+        Write an email here. You can also find me on GitHub and LinkedIn below.
+      </p>
+
+      <form
+        id="contact-form"
+        class="contact-form"
+        action="mailto:s.fidanza@pm.me"
+        method="post"
+        enctype="text/plain"
+      >
+        <label>
+          <span>Name</span>
+          <input name="name" autocomplete="name" maxlength="120" required />
+        </label>
+        <label>
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="email" maxlength="254" required />
+        </label>
+        <label>
+          <span>Subject</span>
+          <input name="subject" maxlength="200" required />
+        </label>
+        <label>
+          <span>Message</span>
+          <textarea name="message" rows="7" maxlength="4000" required></textarea>
+        </label>
+        <button class="primary-action primary-action-main" type="submit">Open email draft</button>
+        <p class="form-note">
+          This website does not send or store your message. Your browser asks your email app to
+          open a draft.
+        </p>
+        <output id="contact-status" role="status" aria-live="polite"></output>
+      </form>
+
+      <nav class="contact-direct-links" aria-label="Direct contact links">
+        <a href="mailto:s.fidanza@pm.me">s.fidanza@pm.me</a>
+        <a href="https://github.com/sravioli" target="_blank" rel="noopener noreferrer">
+          GitHub<span class="visually-hidden"> (opens in a new tab)</span>
+        </a>
+        <a
+          href="https://www.linkedin.com/in/simone-fidanza/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          LinkedIn<span class="visually-hidden"> (opens in a new tab)</span>
+        </a>
+      </nav>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("#contact-form");
+    const status = document.querySelector<HTMLOutputElement>("#contact-status");
+
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const values = new FormData(form);
+      const name = String(values.get("name"));
+      const email = String(values.get("email"));
+      const subject = String(values.get("subject"));
+      const message = String(values.get("message"));
+      const body = `${message}\n\nName: ${name}\nEmail: ${email}`;
+      const mailto =
+        `mailto:s.fidanza@pm.me?subject=${encodeURIComponent(subject)}` +
+        `&body=${encodeURIComponent(body)}`;
+
+      if (status) {
+        status.textContent =
+          "If no draft opens, email s.fidanza@pm.me directly.";
+        status.dataset.mailto = mailto;
+      }
+      window.location.href = mailto;
+    });
+  </script>
+</Base>

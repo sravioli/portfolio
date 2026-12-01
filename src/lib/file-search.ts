@@ -6,7 +6,9 @@ export interface FileSearchResult {
   readonly matches: readonly number[];
 }
 
-const searchEntries = allEntries().map((entry) => ({ entry, path: getReadmePath(entry) }));
+const searchEntries = allEntries()
+  .filter((entry) => entry.repository.length > 0)
+  .map((entry) => ({ entry, path: getReadmePath(entry) }));
 
 export const totalCount = searchEntries.length;
 

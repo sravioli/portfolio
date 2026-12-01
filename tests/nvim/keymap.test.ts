@@ -1,6 +1,5 @@
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
-import { rootEntry } from "../../src/lib/catalog.ts";
 import { KeymapHandler } from "../../src/nvim/keymap.ts";
 import { NavigationState } from "../../src/lib/navigation-state.ts";
 
@@ -112,7 +111,7 @@ describe("KeymapHandler", () => {
 
     assert.equal(result, "FocusExplorer");
     assert.equal(state.selectedEntry.isExpanded, true);
-    assert.equal(state.currentDocument, rootEntry);
+    assert.equal(state.currentDocument?.repository, "featured.md");
     assert.equal(state.isReading, true);
   });
 
@@ -130,7 +129,7 @@ describe("KeymapHandler", () => {
     assert.equal(state.isReading, true);
   });
 
-  test("handle leader e focuses explorer without closing readme", () => {
+  test("handle leader e focuses explorer without closing featured work", () => {
     const state = new NavigationState();
     state.openSelected();
 
@@ -138,14 +137,14 @@ describe("KeymapHandler", () => {
 
     assert.equal(result, "FocusExplorer");
     assert.equal(state.isReading, true);
-    assert.equal(state.currentDocument, rootEntry);
+    assert.equal(state.currentDocument?.repository, "featured.md");
   });
 
   describe("handle explorer focused while reading moves selection instead of scrolling", () => {
-    const cases: [key: string, expected: number][] = [
+    const cases: [key: string, expected: number | "last"][] = [
       ["j", 1],
       ["ArrowDown", 1],
-      ["G", 5],
+      ["G", "last"],
     ];
     for (const [key, expected] of cases) {
       test(`${key} -> ${expected}`, () => {
@@ -155,7 +154,7 @@ describe("KeymapHandler", () => {
         const result = new KeymapHandler().handle(state, key, true);
 
         assert.equal(result, "Changed");
-        assert.equal(state.selectedIndex, expected);
+        assert.equal(state.selectedIndex, expected === "last" ? state.entries.length - 1 : expected);
         assert.equal(state.isReading, true);
       });
     }

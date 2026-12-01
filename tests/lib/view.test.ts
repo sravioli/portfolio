@@ -166,13 +166,14 @@ describe("view", () => {
 
   test("explorer files are links to their pages and folders stay toggle buttons", () => {
     const state = new NavigationState();
-    state.selectIndex(1);
+    state.selectIndex(0);
     const html = renderExplorerEntries({ ...welcomeModel(), state });
     const files = state.entries.filter((item) => item.kind !== "folder").length;
-    assert.equal(count(html, /<a class="entry[^"]*" href="\//g), files);
+    assert.equal(count(html, /<a class="entry[^"]*" href="\//g), files + 1);
     assert.equal(count(html, /<button type="button" class="entry/g), state.entries.length - files);
-    assert.match(html, /<a class="entry selected" href="\/featured\.md\/" data-index="1"/);
-    assert.match(html, /href="\/readme\/"/);
+    assert.match(html, /<a class="entry selected" href="\/featured\.md\/" data-index="0"/);
+    assert.doesNotMatch(html, /href="\/readme\/"|>README\.md</);
+    assert.match(html, /<a class="entry explorer-home" href="\/" title="Return to the landing page"/);
     assert.deepEqual(
       [...html.matchAll(/data-index="(\d+)"/g)].map((match) => Number(match[1])),
       state.entries.map((_, index) => index),
@@ -181,10 +182,14 @@ describe("view", () => {
     assert.equal(count(html, /selected/g), 1);
   });
 
-  test("welcome README actions are real links", () => {
+  test("welcome actions keep featured work and about on the landing page", () => {
     const html = renderWelcome(welcomeModel());
-    assert.match(html, /<a href="\/readme\/" data-action="open-readme"/);
+    assert.match(html, /<a class="primary-action" href="\/#about">Read about me/);
     assert.match(html, /<a href="\/featured\.md\/" data-action="open-featured"/);
+    assert.match(html, /id="about"/);
+    assert.match(html, /What I use/);
+    assert.match(html, /Where to start/);
+    assert.doesNotMatch(html, /data-action="open-readme"/);
   });
 
   test("document actions offer outline, GitHub, and copy link while reading", () => {
@@ -247,9 +252,10 @@ describe("view", () => {
   });
 
   test("status paths abbreviate the home directory to a tilde", () => {
-    const html = renderShell(documentModel({
-      entry: rootEntry, key: "readme", source: "# Home", html: "<h1>Home</h1>", bytes: 6, lines: 1,
-    }));
+    const model = welcomeModel();
+    model.state.isReading = true;
+    model.state.currentDocument = rootEntry;
+    const html = renderShell(model);
     assert.match(html, /cwd-full"><span class="cwd-head"><\/span><span class="cwd-tail">~<\/span>/);
     assert.doesNotMatch(html, /cwd-full">[^<]*\/home/);
   });

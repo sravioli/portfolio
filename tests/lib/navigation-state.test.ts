@@ -43,7 +43,7 @@ describe("NavigationState", () => {
     assert.equal(entries.length, 6);
     assert.deepEqual(
       entries.map((item) => item.name),
-      ["README.md", "featured.md", "chrono/", "nvim/", "wezterm/", "wezterm-plugins/"],
+      ["featured.md", "strata/", "chrono/", "nvim/", "wezterm/", "wezterm-plugins/"],
     );
     // The C# runtime read-only check (IList.Clear throwing NotSupportedException) has no
     // TS equivalent; read-only-ness is enforced by the `readonly ExplorerItem[]` type.
@@ -52,14 +52,14 @@ describe("NavigationState", () => {
   test("open selected folder toggle replaces snapshot without mutating previous listing", () => {
     const state = new NavigationState();
     const collapsed = state.entries;
-    state.selectIndex(5);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "wezterm-plugins/"));
 
     state.openSelected();
     const expanded = state.entries;
     state.openSelected();
 
     assert.notEqual(expanded, collapsed);
-    assert.equal(expanded.length, 18);
+    assert.equal(expanded.length, 19);
     assert.equal(expanded[5].isExpanded, true);
     assert.notEqual(state.entries, expanded);
     assert.deepEqual(state.entries, collapsed);
@@ -92,14 +92,14 @@ describe("NavigationState", () => {
     state.goToParent();
 
     assert.notEqual(expanded, collapsed);
-    assert.equal(expanded.length, 18);
+    assert.equal(expanded.length, 19);
     assert.equal(state.entries, expanded);
     assert.equal(state.selectedEntry.name, "beacon.wz");
     assert.equal(state.isReading, false);
   });
 
   describe("open selected document resets view and preserves explorer state", () => {
-    for (const repository of ["", "chrono", "memo.wz"]) {
+    for (const repository of ["chrono", "memo.wz"]) {
       test(JSON.stringify(repository), () => {
         const state = new NavigationState();
         const entry = state.navigateTo(repository);
@@ -271,21 +271,21 @@ describe("NavigationState", () => {
     assert.equal(state.currentFolder, rootEntry);
   });
 
-  test("open selected from welcome opens readme and dismisses welcome", () => {
+  test("open selected from welcome opens featured work and dismisses welcome", () => {
     const state = new NavigationState();
 
     state.openSelected();
 
     assert.equal(state.isWelcome, false);
     assert.equal(state.isReading, true);
-    assert.equal(state.currentDocument, rootEntry);
+    assert.equal(state.currentDocument?.repository, "featured.md");
     state.goToParent();
     assert.equal(state.isWelcome, false);
   });
 
   test("open selected folder while welcoming preserves welcome until file opens", () => {
     const state = new NavigationState();
-    state.selectIndex(2);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "chrono/"));
 
     state.openSelected();
 
@@ -295,13 +295,15 @@ describe("NavigationState", () => {
     assert.equal(state.selectedEntry.name, "chrono/");
     assert.equal(state.selectedEntry.isExpanded, true);
 
-    state.selectIndex(3);
+    state.selectIndex(
+      state.entries.findIndex((item) => item.name === "README.md" && item.depth === 1),
+    );
     state.openSelected();
     assert.equal(state.isWelcome, false);
     assert.equal(state.isReading, true);
   });
 
-  test("go to parent from readme returns to folder with readme selected", () => {
+  test("go to parent from featured work returns to the root selection", () => {
     const state = new NavigationState();
     state.openSelected();
 
@@ -309,13 +311,13 @@ describe("NavigationState", () => {
 
     assert.equal(state.isReading, false);
     assert.equal(state.selectedIndex, 0);
-    assert.equal(state.selectedEntry.name, "README.md");
+    assert.equal(state.selectedEntry.name, "featured.md");
   });
 
   test("go to parent from expanded folder collapses it without replacing tree", () => {
     const state = new NavigationState();
     state.goToParent();
-    state.selectIndex(5);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "wezterm-plugins/"));
     state.openSelected();
     state.goToParent();
 
@@ -350,7 +352,7 @@ describe("NavigationState", () => {
   test("open selected plugin file opens its readme and preserves parent selection", () => {
     const state = new NavigationState();
     state.goToParent();
-    state.selectIndex(5);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "wezterm-plugins/"));
     state.openSelected();
     state.selectIndex(state.entries.findIndex((item) => item.name === "memo.wz"));
 
@@ -371,17 +373,17 @@ describe("NavigationState", () => {
   test("open selected folder while reading expands inline and preserves document", () => {
     const state = new NavigationState();
     state.openSelected();
-    state.selectIndex(5);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "wezterm-plugins/"));
 
     const document = state.openSelected();
 
     assert.equal(document, null);
     assert.equal(state.isReading, true);
-    assert.equal(state.currentDocument, rootEntry);
-    assert.equal(state.currentFolder, rootEntry);
+    assert.equal(state.currentDocument?.repository, "featured.md");
+    assert.equal(state.currentFolder.repository, "featured.md");
     assert.equal(state.selectedEntry.name, "wezterm-plugins/");
     assert.equal(state.selectedEntry.isExpanded, true);
-    assert.equal(state.entries.length, 18);
+    assert.equal(state.entries.length, 19);
 
     assert.equal(state.entries[6].depth, 1);
     assert.equal(state.entries[6].name, "README.md");
@@ -394,7 +396,7 @@ describe("NavigationState", () => {
 
   test("open selected expanded folder hides children and keeps other folders expanded", () => {
     const state = new NavigationState();
-    state.selectIndex(2);
+    state.selectIndex(state.entries.findIndex((item) => item.name === "chrono/"));
     state.openSelected();
     state.selectIndex(state.entries.findIndex((item) => item.name === "wezterm-plugins/"));
     state.openSelected();

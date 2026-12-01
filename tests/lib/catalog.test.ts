@@ -13,10 +13,17 @@ import {
 } from "../../src/lib/catalog.ts";
 
 describe("PortfolioCatalog", () => {
-  test("get listing root returns readme then projects in order", () => {
+  test("get listing root returns projects without a separate readme", () => {
     const names = getListing(rootEntry).map((item) => item.name);
 
-    assert.deepEqual(names, ["README.md", "featured.md", "chrono/", "nvim/", "wezterm/", "wezterm-plugins/"]);
+    assert.deepEqual(names, [
+      "featured.md",
+      "strata/",
+      "chrono/",
+      "nvim/",
+      "wezterm/",
+      "wezterm-plugins/",
+    ]);
   });
 
   test("featured.md is a standalone document named after itself", () => {
@@ -24,7 +31,7 @@ describe("PortfolioCatalog", () => {
 
     assert.equal(isStandaloneDocument(featured), true);
     assert.equal(documentFileName(featured), "featured.md");
-    assert.equal(getListing(rootEntry)[1].kind, "projectFile");
+    assert.equal(getListing(rootEntry)[0].kind, "projectFile");
     assert.equal(documentFileName(find("chrono")!), "README.md");
   });
 
@@ -34,9 +41,9 @@ describe("PortfolioCatalog", () => {
 
     assert.equal(listing[0].name, "../");
     assert.equal(listing[1].name, "README.md");
-    assert.equal(listing.length - 2, 11);
+    assert.equal(listing.length - 2, 12);
     assert.ok(listing.some((item) => item.name === "memo.wz" && item.kind === "projectFile"));
-    assert.equal(find("nap.wz")!.readmePath, "README.md");
+    assert.equal(find("memo.wz")!.readmePath, ".github/readme.md");
   });
 
   test("get listing nvim publishes its local readme", () => {
@@ -58,18 +65,18 @@ describe("PortfolioCatalog", () => {
     assert.equal(isRoot(ancestry[0]), true);
   });
 
-  test("get pick menu root lists readme and folders with child indicators", () => {
+  test("get pick menu root lists files and folders with child indicators", () => {
     const menu = getPickMenu("");
 
     assert.deepEqual(
       menu.map((item) => item.label),
-      ["README.md", "featured.md", "chrono", "nvim", "wezterm", "wezterm-plugins"],
+      ["featured.md", "strata", "chrono", "nvim", "wezterm", "wezterm-plugins"],
     );
     assert.deepEqual(menu[0], {
-      key: "readme:",
-      label: "README.md",
-      repository: "",
-      kind: "readme",
+      key: "file:featured.md",
+      label: "featured.md",
+      repository: "featured.md",
+      kind: "file",
       hasChildren: false,
     });
     const plugins = menu.filter((item) => item.label === "wezterm-plugins");

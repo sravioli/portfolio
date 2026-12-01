@@ -16,13 +16,13 @@ export function decodeUrlComponent(value: string): string {
 export const siteUrl = (path: string, basePath = BASE_PATH): string =>
   `${basePath.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
 
-/** Path of a document page without the surrounding slashes, e.g. `wezterm-plugins/nap.wz`. */
+/** Path of a document page without the surrounding slashes, e.g. `wezterm-plugins/memo.wz`. */
 export const documentSlug = (entry: PortfolioEntry): string =>
   isRoot(entry) ? ROOT_DOCUMENT_SEGMENT : getPath(entry).slice(1).join("/");
 
 /** Pretty URL of a document: `/readme/` for the root README, otherwise its catalog path. */
 export function documentUrl(entry: PortfolioEntry): string {
-  if (isRoot(entry)) return siteUrl(`${ROOT_DOCUMENT_SEGMENT}/`);
+  if (isRoot(entry)) return siteUrl("");
   return siteUrl(`${getPath(entry)
     .slice(1)
     .map((segment) => encodeURIComponent(segment))
@@ -32,6 +32,9 @@ export function documentUrl(entry: PortfolioEntry): string {
 /** Stable asset key for fragments and raw sources. */
 export const documentKey = (entry: PortfolioEntry): string =>
   isRoot(entry) ? ROOT_DOCUMENT_SEGMENT : entry.repository;
+
+export const socialImageUrl = (entry: PortfolioEntry | undefined): string =>
+  siteUrl(`og/${encodeURIComponent(entry === undefined ? "home" : documentKey(entry))}.png`);
 
 export const fragmentUrl = (entry: PortfolioEntry): string =>
   siteUrl(`fragments/${encodeURIComponent(documentKey(entry))}.html`);

@@ -242,7 +242,7 @@ describe("renderMarkdown", () => {
     ["chrono", "../docs/bad%E0%A4.md", "docs/bad%25E0%25A4.md"],
     ["chrono", "../../guide.md", "guide.md"],
     ["chrono", "/docs/./guide.md", "docs/guide.md"],
-    ["nap.wz", "./images/demo.png", "images/demo.png"],
+    ["memo.wz", "./images/demo.png", ".github/images/demo.png"],
   ] as const) {
     test(`normalizes ${resource} in ${repository || "root"}`, () => {
       const html = renderMarkdown(`[Document](${resource})\n\n![Image](${resource})`, entry(repository));
